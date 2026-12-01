@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { apiRequest, getApiUrl } from '../utils/api';
 import { useToast } from '../context/ToastContext';
+import posthog from '../lib/posthog';
 
 // Hooks
 import useProjectData from '../hooks/useProjectData';
@@ -142,6 +143,7 @@ export default function ProjectDetail() {
     try {
       await apiRequest(`/projects/${project.id}/share-token`, { method: 'DELETE' });
       setShareToken(null);
+      posthog.capture('share_link_disabled', { project_id: project.id });
       showToast('Sharing disabled', 'success');
     } catch (err) {
       showToast('Failed to disable sharing', 'error');
@@ -152,6 +154,7 @@ export default function ProjectDetail() {
     try {
       const data = await apiRequest(`/projects/${project.id}/share-token`, { method: 'POST' });
       setShareToken(data.share_token);
+      posthog.capture('share_link_generated', { project_id: project.id });
       showToast('New link generated', 'success');
     } catch (err) {
       showToast('Failed to generate link', 'error');

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, getSocketUrl, isSocketEnabled } from '../utils/api';
 import { clearSession } from '../utils/auth';
+import posthog from '../lib/posthog';
 import { io } from 'socket.io-client';
 import Notifications from './Notifications';
 import ThemeToggle from './ThemeToggle';
@@ -46,6 +47,7 @@ export default function Layout() {
 
     const [socket, setSocket] = useState(null);
     const socketRef = useRef(null);
+    const identifiedUserIdRef = useRef(null);
 
     useEffect(() => {
         loadUser();
@@ -54,6 +56,21 @@ export default function Layout() {
         }, 1200);
         return () => clearTimeout(timer);
     }, []);
+
+    useEffect(() => {
+        if (!user?.id || identifiedUserIdRef.current === user.id) return;
+
+        if (identifiedUserIdRef.current) {
+            posthog.reset();
+        }
+
+        posthog.identify(user.id, {
+            email: user.email,
+            name: user.name,
+            plan: user.plan,
+        });
+        identifiedUserIdRef.current = user.id;
+    }, [user]);
 
     useEffect(() => {
         if (!user) return;
@@ -155,6 +172,8 @@ export default function Layout() {
         // even if it was copied out of the browser, then clear the local
         // session. Logout must never fail or hang on the round-trip.
         apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
+        posthog.reset();
+        identifiedUserIdRef.current = null;
         clearSession();
         navigate('/login');
     };

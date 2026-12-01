@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { apiRequest } from '../utils/api';
 import { useToast } from '../context/ToastContext';
 import { plans, individualPlans, formatINR, getPlanById } from '../data/plans';
+import posthog from '../lib/posthog';
 
 const comparisonGroups = [
     {
@@ -172,6 +173,8 @@ export default function Billing() {
                 body: JSON.stringify({ planId })
             });
 
+            posthog.capture('checkout_started', { plan_id: planId });
+
             const options = {
                 key: import.meta.env.VITE_RAZORPAY_KEY_ID,
                 amount: order.amount,
@@ -193,6 +196,7 @@ export default function Billing() {
                         });
 
                         const planName = getPlanById(planId)?.name || planId;
+                        posthog.capture('subscription_upgraded', { plan_id: planId });
                         showToast(`Successfully upgraded to the ${planName} plan.`, 'success');
                         loadUsage();
                         if (loadUser) loadUser();
@@ -241,6 +245,7 @@ export default function Billing() {
                 body: JSON.stringify({ planId: 'nano' })
             });
 
+            posthog.capture('subscription_downgraded', { plan_id: 'nano' });
             showToast('Plan downgraded successfully', 'success');
             loadUsage();
             if (loadUser) loadUser();
