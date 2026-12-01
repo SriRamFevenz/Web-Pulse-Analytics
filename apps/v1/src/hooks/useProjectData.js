@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../utils/api';
 import { useToast } from '../context/ToastContext';
+import posthog from '../lib/posthog';
+import posthogLog from '../lib/posthogLogger';
 
 export default function useProjectData(idOrName, timeRange) {
   const navigate = useNavigate();
@@ -166,7 +168,14 @@ export default function useProjectData(idOrName, timeRange) {
       setIsActive(updatedProject.is_active !== false);
       setTimezone(updatedProject.timezone || timezone);
       setNotifications(updatedProject.notifications || notifications);
-      
+
+      const logAttributes = {
+        project_id: updatedProject.id,
+        is_active: updatedProject.is_active !== false,
+        allowed_origins_configured: Boolean(updatedProject.allowed_origins),
+      };
+      posthog.capture('project_settings_saved', logAttributes);
+      posthogLog.info('project_settings_saved', logAttributes);
       showToast('Changes saved successfully', 'success');
       return updatedProject;
     } catch (err) {
@@ -186,6 +195,9 @@ export default function useProjectData(idOrName, timeRange) {
     setDeleting(true);
     try {
       await apiRequest(`/projects/${project.id}`, { method: 'DELETE' });
+      const logAttributes = { project_id: project.id };
+      posthog.capture('project_deleted', logAttributes);
+      posthogLog.info('project_deleted', logAttributes);
       showToast('Project deleted successfully', 'success');
       loadUser();
       navigate('/dashboard/projects');

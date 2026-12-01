@@ -6,6 +6,8 @@ import {
 import { apiRequest } from '../utils/api';
 import Modal from '../components/Modal';
 import { useToast } from '../context/ToastContext';
+import posthog from '../lib/posthog';
+import posthogLog from '../lib/posthogLogger';
 
 export default function Projects() {
     const { user, loadUser, usageStats, setIsPageLoading } = useOutletContext();
@@ -72,6 +74,11 @@ export default function Projects() {
                 method: 'POST',
                 body: JSON.stringify({ name: projectName, allowedOrigins }),
             });
+            const logAttributes = {
+                has_allowed_origins: Boolean(allowedOrigins.trim()),
+            };
+            posthog.capture('project_created', logAttributes);
+            posthogLog.info('project_created', logAttributes);
             setProjectName('');
             setAllowedOrigins('');
             setShowModal(false);

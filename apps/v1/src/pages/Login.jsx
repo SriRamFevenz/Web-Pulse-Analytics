@@ -10,6 +10,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import GoogleLoading from '../components/GoogleLoading';
 import AuthShell, { AuthTabs } from '../components/marketing/AuthShell';
 import OTPVerification from '../components/OTPVerification';
+import posthog from '../lib/posthog';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -63,6 +64,7 @@ export default function Login() {
             // The session is delivered as an HttpOnly cookie; the browser
             // only keeps a non-sensitive flag that a session exists.
             setSession();
+            posthog.capture('login_succeeded', { method: 'password' });
             showToast('Welcome back!', 'success');
             navigate(returnUrl, { replace: true });
         } catch (err) {
@@ -90,6 +92,7 @@ export default function Login() {
                 });
 
                 setSession();
+                posthog.capture('login_succeeded', { method: 'google' });
                 showToast('Welcome back!', 'success');
                 navigate(returnUrl, { replace: true });
             } catch (err) {
